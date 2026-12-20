@@ -46,6 +46,13 @@ export STREAM_ID=<STREAM_CONTRACT_ID>
 stellar contract invoke --id "$STREAM_ID" --source "$ADMIN" --network "$NETWORK" -- version
 ```
 
+## Keeper bot operations
+
+Keeper bots drive the three permissionless/administrative lifecycle calls
+`settle_stream`, `expire_streams`, and `archive_stream`. See the
+[keeper-bot runbook](keeper-bot-runbook.md) for scheduling, eligibility
+queries (SC-53, SC-101), and failure handling.
+
 ## 1. Check admin nonce
 
 ```bash
