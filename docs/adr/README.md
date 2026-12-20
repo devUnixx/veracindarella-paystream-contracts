@@ -7,6 +7,7 @@
 | [ADR-003](ADR-003-native-receipts.md) | Native receipts instead of a separate NFT contract |
 | [ADR-004](ADR-004-persistent-stream-storage.md) | Persistent storage for streams |
 | [ADR-005](ADR-005-notional-interest.md) | Notional interest / yield-bearing streams (out of scope for v0.3) |
+| [ADR-007](ADR-007-protocol-fees.md) | Protocol fees: bps semantics, upfront deduction, refund on cancel |
 
 New ADRs: copy [template.md](template.md), take the next number, and open a PR.
 

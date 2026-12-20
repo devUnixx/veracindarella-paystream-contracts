@@ -52,6 +52,10 @@ Stream record `S`:
 
 A stream may carry `splits`, a list of `(beneficiary, bps)` pairs where each `bps` is in basis points (1 bps = 0.01%). Splits are allowed on payroll streams and on linear vest streams. The list is valid when it is non-empty, every `bps > 0`, every beneficiary is distinct, and `Σ bps ≤ 10000`. The remainder `10000 − Σ bps` (if any) accrues to `S.employee`. When `splits` is empty, the whole claimable amount goes to `S.employee`.
 
+### 2.3 Protocol fees
+
+A protocol fee may be charged on stream creation, in basis points of the deposit, capped at 100 bps (1%). The fee is deducted upfront from the employer's deposit and transferred to the configured treasury; the stream's `deposit` is the net amount. On cancellation the employer is refunded the unstreamed portion of the deposit plus a proportional share of the fee paid. See [ADR-007](adr/ADR-007-protocol-fees.md) for the full semantics and rationale.
+
 ## 3. Accrual formula
 
 Let `end(t) = min(t, S.stop)` if `S.stop > 0`, else `t`.
