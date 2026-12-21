@@ -15,27 +15,45 @@ export ADMIN_ADDRESS=$(stellar keys address "$ADMIN")
 
 > Every admin call consumes the current admin nonce. **Always read the nonce immediately before each admin call** and never reuse a value — a stale nonce fails with E009.
 
-## 0. Mainnet deployment
+## 0. Deployment environments (testnet vs mainnet)
 
-Mainnet deploys are **never automatic**. The release workflow only runs a dry-run check against the mainnet RPC on tag push; the real deploy is a separate manual `workflow_dispatch`.
+PayStream uses GitHub Environments to scope deployment secrets and approvals:
 
-### 0.1 Automatic dry-run (on tag push)
+| Environment | Secrets/vars scope | Approval gate | Used by |
+|---|---|---|---|
+| `testnet` | `TESTNET_ADMIN_SECRET`, optional `TESTNET_DRY_RUN` repo variable | No required reviewer by default (can be enabled) | `release.yml` job `deploy-testnet` |
+| `mainnet` | `MAINNET_ADMIN_SECRET` (and any mainnet RPC/passphrase vars if configured as environment vars) | **Required reviewer approval before deploy** | `release.yml` job `deploy-mainnet` |
+
+Configure in GitHub: **Settings -> Environments -> New environment** for `testnet` and `mainnet`. Move deploy secrets into the matching environment (not repository-wide) so a testnet run cannot read mainnet credentials and vice versa. For `mainnet`, enable **Required reviewers** (and optionally a wait timer / deployment branch rule) so the manual deploy pauses for approval.
+
+## 0.1 Testnet deploy (release tag)
+
+Testnet deploy runs from `release.yml` on version tags after the release build. It uses the `testnet` environment. When `TESTNET_ADMIN_SECRET` is set and `TESTNET_DRY_RUN` is not `true`, the workflow deploys, verifies the deployed WASM hash, and opens a PR updating `docs/testnet.md` (it does not push directly to `main`).
+
+After the PR is opened, run/confirm the `verify-deploy` check for the new contract IDs before merging the docs PR.
+
+## 0.2 Mainnet deployment
+
+Mainnet deploys are **never automatic**. The release workflow only runs a dry-run check against the mainnet RPC on tag push; the real deploy is a separate manual `workflow_dispatch` gated by the `mainnet` environment.
+
+### 0.2.1 Automatic dry-run (on tag push)
 
 The `mainnet-dry-run` job runs after `release` and executes `stellar contract deploy --dry-run` against the mainnet RPC. It fails the workflow if the dry-run returns a non-zero exit code, catching misconfigured environment variables before any real deploy.
 
-### 0.2 Manual mainnet deploy
+### 0.2.2 Manual mainnet deploy
 
-Trigger the manual deploy workflow from the Actions tab (or via `gh`):
+Trigger the manual deploy from the Actions tab (Release workflow, `workflow_dispatch`) with `deploy_mainnet=true` (or via `gh`):
 
 ```bash
-gh workflow run deploy-mainnet.yml --ref <TAG>
+gh workflow run release.yml --ref <TAG> -f deploy_mainnet=true
 ```
 
-Before dispatching, confirm:
+Before dispatching/approving, confirm:
 
 - [ ] The `mainnet-dry-run` job passed on the target tag
-- [ ] `MAINNET_RPC_URL`, `MAINNET_NETWORK_PASSPHRASE`, and the deployer identity secrets are set
+- [ ] `MAINNET_ADMIN_SECRET` is set in the `mainnet` GitHub Environment (not repo-wide)
 - [ ] The WASM hash matches the audited build
+- [ ] A maintainer approves the `mainnet` environment deployment gate
 
 Then deploy and verify:
 
