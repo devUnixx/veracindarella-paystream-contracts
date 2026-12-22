@@ -19,3 +19,22 @@ deploy/mainnet.env
 # Local env
 .env
 .env.local
+
+# Test snapshots (auto-generated; not committed)
+**/test_snapshots/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+
+# Coverage and mutation artefacts
+lcov.info
+coverage/
+mutants.out/
+*.profraw
+*.profdata
+
+# Misc
+*.log
+Thumbs.db

@@ -543,6 +543,8 @@ function StreamTable({
           <th>{t("table.status")}</th>
           <th>{t("table.claimable")}</th>
           <th>{t("table.burnRate")}</th>
+          {/* PROD-59: show pause reason column in the employee tab */}
+          {tab === "employee" && <th>Pause reason</th>}
           {tab === "employee" && <th />}
         </tr>
       </thead>
@@ -573,6 +575,14 @@ function StreamTable({
                 ? formatRate(s.rate_per_second, locale)
                 : t("table.dash")}
             </td>
+            {/* PROD-59: pause reason cell, visible in employee tab only */}
+            {tab === "employee" && (
+              <td data-label="Pause reason">
+                {s.status_label === "Paused" && s.pause_reason
+                  ? s.pause_reason
+                  : "—"}
+              </td>
+            )}
             {tab === "employee" && (
               <td style={{ textAlign: "right" }}>
                 <button
@@ -584,37 +594,8 @@ function StreamTable({
               </td>
             )}
           </tr>
-        </thead>
-        <tbody>
-          {streams.map((s) => (
-            <tr key={s.id.toString()} id={`stream-${s.id.toString()}`}>
-              <td data-label="ID" className="sticky-col">
-                {s.id.toString()}
-              </td>
-              <td data-label={tab === "employer" ? "Employee" : "Employer"}>
-                <code>{shortAddr(tab === "employer" ? s.employee : s.employer)}</code>
-              </td>
-              <td data-label="Status">
-                <span className={`pill ${s.status_label}`}>{s.status_label}</span>
-              </td>
-              <td data-label="Claimable">{formatAmount(s.claimable)}</td>
-              <td data-label="Burn rate">
-                {s.status_label === "Active" ? `${formatAmount(s.rate_per_second)}/s` : "—"}
-              </td>
-              {tab === "employee" && (
-                <td data-label="Actions" style={{ textAlign: "right" }}>
-                  <button
-                    onClick={() => onWithdraw(s.id)}
-                    disabled={s.status_label !== "Active" || s.claimable <= 0n || busyId !== null}
-                  >
-                    {busyId === s.id.toString() ? "…" : "Withdraw"}
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </table>
   );
 }
