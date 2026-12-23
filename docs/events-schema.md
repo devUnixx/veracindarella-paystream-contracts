@@ -8,6 +8,12 @@ Indexer-facing record of event schema changes. **Process:** any PR that adds, re
 
 Each entry lists the event, the change (added field / renamed topic / removed field) and migration steps for indexers.
 
+### v1.3 (2026-10-12) — token metadata event
+
+| Event | Change | Migration |
+|-------|--------|-----------|
+| `metadata_set` | Added token-contract event `["metadata_set"]` (unversioned) with data `[name, symbol, decimals]` | Additive: no existing event, topic or data field changed. Indexers and wallets may handle `metadata_set` to refresh cached token metadata; indexers that do not need it can ignore it |
+
 ### v1.2 (2026-10-11) — delegate withdrawals, schedules and immutable streams
 
 | Event | Change | Migration |
@@ -45,6 +51,7 @@ Each entry lists the event, the change (added field / renamed topic / removed fi
 | `init`, `created`, `withdraw`, `status`, `cancelled`, `topup`, `paused`, `rate_upd`, `stop_upd`, `near_exp`, `exp_unres`, `upg_prop`, `upg_exec`, `upg_cncl`, `at_set`, `at_up`, `thresh_up`, `split`, `p_stats`, `cliff` | Baseline: topic prefixed with `"v1"` | None. Match on `topic[0] == "v1"`, then `topic[1]` |
 | `receipt`, `archived`, `expired`, `xfr_strm`, `low_bal` | Baseline: emitted **without** a version prefix | Match on `topic[0]` directly. A future version will add the `"v1"` prefix and list it here |
 | `transfer`, `approve`, `burn`, `mint` (token) | Baseline: token contract events, emitted **without** a version prefix | Match on `topic[0]` directly |
+| `metadata_set` (token) | Added in v1.3: token contract event, emitted **without** a version prefix | Match on `topic[0] == "metadata_set"`; data is `[name, symbol, decimals]` |
 
 ### v1.1 (2026-10-04) — batch threshold setter & cliff parity
 
@@ -645,11 +652,27 @@ listing. Aggregate protocol stats always include all streams regardless of this 
 **Data**:
 - `private` (bool): `true` when the employer has opted out of the public explorer
 
+---
+
+### metadata_set
+
+Emitted by the token contract's `set_metadata` when the token's identity
+(name, symbol, decimals) is set or updated (#489). Token events are emitted
+**without** a version prefix. Emitting the event does not change any
+contract behaviour.
+
+**Topic**: `["metadata_set"]`
+
+**Data**:
+- `name` (String): The token name
+- `symbol` (String): The token symbol
+- `decimals` (u32): The number of decimal places
+
 **Example**:
 ```json
 {
-  "topic": ["v1", "exp_priv", "GABCD..."],
-  "data": true
+  "topic": ["metadata_set"],
+  "data": ["PayStream Token", "PAY", 7]
 }
 ```
 
@@ -916,6 +939,7 @@ on `topic[0] == "v1"` then `topic[1]`; unversioned events are matched on
 | `expired` | `expired` | unversioned |
 | `xfr_strm` | `xfr_strm` | unversioned |
 | `low_bal` | `low_bal` | unversioned |
+| `metadata_set` | `metadata_set` | unversioned (token contract, v1.3) |
 
 Unknown topics (including unknown schema versions) are logged and skipped
 without failing ingestion.
@@ -926,7 +950,7 @@ without failing ingestion.
 |---------|------|---------|
 | v1.1 | 2026-10-04 | Added `metadata_updated`, `split_vest_created` |
 | v1.2 | 2026-10-11 | Added `withdraw_to`, `rate_schedule_set`, `milestone_schedule_set`, `stream_immutable` |
-| v1.3 | 2026-10-18 | Added `exp_priv` (PROD-56), `strm_prop`, `strm_appr`, `appr_chg` (PROD-57), `rate_req`, `rate_acc`, `rate_rej` (PROD-58), `pause_rsn` (PROD-59) |
+| v1.3 | 2026-10-18 | Added `exp_priv` (PROD-56), `strm_prop`, `strm_appr`, `appr_chg` (PROD-57), `rate_req`, `rate_acc`, `rate_rej` (PROD-58), `pause_rsn` (PROD-59), and token `metadata_set` event (additive) |
 | v1 | 2026-09-27 | Initial schema version |
 | v1.1 | 2026-10-01 | Added `contract_event_version` instance value (stamped on `initialize`/`migrate`), `evt_ver` and `mig_prog` events. No change to existing event topics or data |
 
