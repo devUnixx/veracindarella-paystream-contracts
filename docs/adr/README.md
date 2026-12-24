@@ -7,8 +7,7 @@
 | [ADR-003](ADR-003-native-receipts.md) | Native receipts instead of a separate NFT contract |
 | [ADR-004](ADR-004-persistent-stream-storage.md) | Persistent storage for streams |
 | [ADR-005](ADR-005-notional-interest.md) | Notional interest / yield-bearing streams (out of scope for v0.3) |
-| [ADR-006](ADR-006-public-stream-explorer.md) | Public stream explorer with per-employer opt-out privacy controls (PROD-56) |
-| [ADR-007](ADR-007-employer-approval-workflow.md) | Employer approval workflow for streams — propose → approve two-step (PROD-57) |
+| [ADR-007](ADR-007-protocol-fees.md) | Protocol fees: bps semantics, upfront deduction, refund on cancel |
 | [ADR-008](ADR-008-archive-ttl-strategy.md) | Archive finished streams to temporary storage after 30 days (rent vs. TTL) |
 
 New ADRs: copy [template.md](template.md), take the next number, and open a PR.

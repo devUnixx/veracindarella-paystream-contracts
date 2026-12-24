@@ -30,6 +30,8 @@ Security and correctness work required before real funds are streamed.
 - **SEC-01** — Complete an external security audit and resolve all findings
 - **SEC-02** — Address audit follow-ups and publish the report under `audits/`
 - Stable error codes and event schema documented in [api-reference.md](api-reference.md)
+- **OPS-28** — Operations readiness (runbooks, monitoring, incident response)
+- Go-live gate: [mainnet-launch-checklist.md](mainnet-launch-checklist.md)
 
 ## v0.3 — Advanced features
 
