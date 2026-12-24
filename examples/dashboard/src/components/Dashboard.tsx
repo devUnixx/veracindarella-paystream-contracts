@@ -1300,6 +1300,8 @@ function StreamTable({
             <th scope="col">{t("table.status")}</th>
             <th scope="col">{t("table.claimable")}</th>
             <th scope="col">{t("table.burnRate")}</th>
+            {/* PROD-59: show pause reason column in the employee tab */}
+            {tab === "employee" && <th scope="col">Pause reason</th>}
             {tab === "employee" && <th scope="col">Actions</th>}
           </tr>
         </thead>
@@ -1346,6 +1348,14 @@ function StreamTable({
                   ? formatRate(s.rate_per_second, locale)
                   : t("table.dash")}
               </td>
+              {/* PROD-59: pause reason cell, visible in employee tab only */}
+              {tab === "employee" && (
+                <td data-label="Pause reason">
+                  {s.status_label === "Paused" && s.pause_reason
+                    ? s.pause_reason
+                    : "—"}
+                </td>
+              )}
               {tab === "employee" && (
                 <td style={{ textAlign: "right" }}>
                   <button

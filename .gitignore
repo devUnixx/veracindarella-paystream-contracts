@@ -31,6 +31,11 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+# Node / Next.js
+node_modules/
+.next/
+out/
+
 # Node / dashboard build artifacts
 examples/dashboard/node_modules/
 examples/dashboard/.next/
@@ -41,8 +46,14 @@ examples/dashboard/.env*.local
 **/fuzz/artifacts/
 **/fuzz/corpus/
 
-# Coverage output
+# Coverage and mutation artefacts
 lcov.info
 coverage/
 tarpaulin-report.html
 mutants.out/
+*.profraw
+*.profdata
+
+# Misc
+*.log
+Thumbs.db

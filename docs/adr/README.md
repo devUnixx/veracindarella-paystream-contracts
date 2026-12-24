@@ -21,3 +21,7 @@ New ADRs: copy [template.md](template.md), take the next number, and open a PR.
   remain linear. The design, the oracle dependency risk, and the conditions for revisiting are
   documented in the ADR. If the decision is reversed, a follow-up design issue will be created
   and linked from ADR-005.
+- **Public stream explorer (PROD-56):** Recorded in [ADR-006](ADR-006-public-stream-explorer.md).
+  Decision: opt-out model with per-employer `ExplorerPrivate` flag; aggregate stats always public.
+- **Employer approval workflow (PROD-57):** Recorded in [ADR-007](ADR-007-employer-approval-workflow.md).
+  Decision: on-chain pending proposal store with second-approver sign-off; backward-compatible.

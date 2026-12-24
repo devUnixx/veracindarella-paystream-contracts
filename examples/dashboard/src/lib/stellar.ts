@@ -116,6 +116,12 @@ export interface Stream {
   low_balance_threshold: bigint;
   /** Present for LinearVest streams; absent/undefined for Payroll streams. */
   stream_type?: string;
+  /**
+   * Employer-supplied reason for pausing the stream (PROD-59).
+   * Present only when the stream is Paused and a reason was provided.
+   * null/undefined when the stream has not been paused with a reason.
+   */
+  pause_reason?: string | null;
 }
 
 /** One beneficiary of a split stream, with their basis-point share (of 10_000). */
@@ -130,6 +136,11 @@ export interface StreamRow extends Stream {
   type_label: StreamType;
   claimable: bigint;
   remaining: bigint;
+  /**
+   * Employer-supplied pause reason surfaced from the stream's cold data (PROD-59).
+   * null/undefined when no reason was provided or stream is not paused.
+   */
+  pause_reason?: string | null;
   /**
    * Present only for split streams: every beneficiary with their basis-point
    * share. Undefined for regular (single-beneficiary) streams.
