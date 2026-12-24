@@ -414,13 +414,19 @@ make test        # cargo test
 
 ### Pre-commit hooks (recommended)
 
-To avoid CI failures due to formatting or linting issues, install the pre-commit hook that automatically runs `cargo fmt --check` and `cargo clippy` before each commit:
+To avoid CI failures due to formatting or linting issues, install the repo-managed pre-commit hook. `make setup-hooks` copies [`scripts/pre-commit-hook.sh`](scripts/pre-commit-hook.sh) into `.git/hooks/pre-commit` and marks it executable:
 
 ```bash
 make setup-hooks
 ```
 
-See [Git Hooks](#git-hooks) below for details, including the optional pre-push secret-scanning hook.
+The hook runs `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` before each commit. Fix issues with `cargo fmt` / `cargo clippy`, then retry the commit.
+
+CI does not depend on local hooks; it enforces the same checks in GitHub Actions. To bypass the hook temporarily (for example, a local WIP commit), use:
+
+```bash
+git commit --no-verify
+```
 
 ### Branch naming
 
