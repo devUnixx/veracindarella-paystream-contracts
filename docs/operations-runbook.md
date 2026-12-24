@@ -46,6 +46,13 @@ export STREAM_ID=<STREAM_CONTRACT_ID>
 stellar contract invoke --id "$STREAM_ID" --source "$ADMIN" --network "$NETWORK" -- version
 ```
 
+## Keeper bot operations
+
+Keeper bots drive the three permissionless/administrative lifecycle calls
+`settle_stream`, `expire_streams`, and `archive_stream`. See the
+[keeper-bot runbook](keeper-bot-runbook.md) for scheduling, eligibility
+queries (SC-53, SC-101), and failure handling.
+
 ## 0.3 WASM hash pinning
 
 Testnet (and any scripted) deploys must never ship an unverified build artefact. `scripts/deploy-testnet.sh` computes the SHA256 of each built WASM before deploying and compares it against the pinned hashes in `deploy/expected-hashes.txt`. If any hash is missing or does not match, the script aborts with a clear error and nothing is deployed.
@@ -439,6 +446,32 @@ The indexer test suite covers:
 - **Reprocess same ledger** — ingesting a ledger twice inserts each event once.
 - **Restart mid-stream** — a fresh process resumes from the persisted high-water-mark with no loss.
 - **Out-of-order delivery** — events delivered out of order are stored once and the high-water-mark advances monotonically.
+
+## 7. Testnet uptime monitoring
+
+A scheduled synthetic check probes the deployed testnet contract every 15 minutes and alerts the ops monitoring channel on RPC or contract errors.
+
+- **Workflow:** `.github/workflows/testnet-uptime.yml` (cron `*/15 * * * *`, plus manual `workflow_dispatch`).
+- **Probe script:** `scripts/testnet-uptime-check.sh` — calls the read-only `version` entrypoint with a bounded timeout and fails on a non-zero exit, a timeout, or non-numeric output.
+- **Alerting:** failures POST a JSON payload to `ALERT_WEBHOOK_URL` (Slack/Discord-compatible) and are always echoed to stderr. The workflow run itself also fails, so GitHub's Actions failure notification fires.
+
+Required configuration:
+
+| Name | Kind | Purpose |
+|---|---|---|
+| `TESTNET_STREAM_ID` | repo variable | Deployed testnet stream contract ID |
+| `OPS_ALERT_WEBHOOK_URL` | repo secret | Monitoring channel webhook URL |
+| `OPS_ALERT_CHANNEL` | repo variable (optional) | Channel label in the alert payload (default `ops`) |
+
+Run the probe manually:
+
+```bash
+export STREAM_ID=<TESTNET_STREAM_CONTRACT_ID>
+export ALERT_WEBHOOK_URL=<MONITORING_WEBHOOK_URL>   # optional
+./scripts/testnet-uptime-check.sh
+```
+
+Exit codes: `0` healthy, `1` RPC/contract error (alert emitted), `2` missing `STREAM_ID`.
 
 ## 7. Branch protection audit and remediation
 
