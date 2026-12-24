@@ -8,21 +8,6 @@ Indexer-facing record of event schema changes. **Process:** any PR that adds, re
 
 Each entry lists the event, the change (added field / renamed topic / removed field) and migration steps for indexers.
 
-### v1.3 (2026-10-12) — token metadata event
-
-| Event | Change | Migration |
-|-------|--------|-----------|
-| `metadata_set` | Added token-contract event `["metadata_set"]` (unversioned) with data `[name, symbol, decimals]` | Additive: no existing event, topic or data field changed. Indexers and wallets may handle `metadata_set` to refresh cached token metadata; indexers that do not need it can ignore it |
-
-### v1.2 (2026-10-11) — delegate withdrawals, schedules and immutable streams
-
-| Event | Change | Migration |
-|-------|--------|-----------|
-| `withdraw_to` | Added event `["v1", "withdraw_to", <stream_id>]` with data `[employee, to, amount]` | Indexers tracking withdrawals should also handle `withdraw_to`; the holder's claimable decrements exactly as with `withdraw` |
-| `rate_schedule_set` | Added event `["v1", "rate_sched", <stream_id>]` with data `[schedule]` (`Vec<(u64, i128)>`) | Indexers may ignore this event; the active rate still advances via `rate_upd` at each scheduled timestamp |
-| `milestone_schedule_set` | Added event `["v1", "ms_sched", <stream_id>]` with data `[schedule]` (`Vec<(u64, u32)>`, fractions in basis points) | Indexers may ignore this event; claimable amounts are derived from the schedule |
-| `stream_immutable` | Added event `["v1", "immutable", <stream_id>]` with data `[immutable]` (`bool`) | Indexers should treat streams with `immutable == true` as non-cancellable and non-pausable |
-
 ### v1.3 (2026-10-25) — public explorer, approval workflow, salary negotiation, pause reason
 
 | Event | Change | Migration |
@@ -35,6 +20,28 @@ Each entry lists the event, the change (added field / renamed topic / removed fi
 | `rate_acc` | Added event `["v1", "rate_acc", <stream_id>]` with data `[old_rate, new_rate]` (PROD-58) | Additive; also accompanied by the existing `rate_upd` event |
 | `rate_rej` | Added event `["v1", "rate_rej", <stream_id>]` with no data (PROD-58) | Additive |
 | `pause_rsn` | Added event `["v1", "pause_rsn", <stream_id>]` with data `reason: String` (PROD-59) | Additive; only emitted when a reason is provided; fall back to `status` event for reason-less pauses |
+
+### v1.3 (2026-10-18) — token contract version event
+
+| Event | Change | Migration |
+|-------|--------|-----------|
+| `contract_version` | Added token-contract event `["contract_version"]` with data `[version]` (`u32`), emitted on `initialize` and `migrate` (#501) | Additive: no existing event, topic or data field changed. Indexers should record the latest `version` per token contract as the running contract version; contracts deployed before v1.3 emit no such event, so assume the version stamped in contract state (or `1` if absent) until the first `contract_version` event is observed |
+
+### v1.3 (2026-10-12) — token metadata event
+
+| Event | Change | Migration |
+|-------|--------|-----------|
+| `metadata_set` | Added token-contract event `["metadata_set"]` (unversioned) with data `[name, symbol, decimals]` | Additive: no existing event, topic or data field changed. Indexers and wallets may handle `metadata_set` to refresh cached token metadata; indexers that do not need it can ignore it |
+
+### v1.2 (2026-10-11) — delegate withdrawals, schedules and immutable streams
+=======
+
+| Event | Change | Migration |
+|-------|--------|-----------|
+| `withdraw_to` | Added event `["v1", "withdraw_to", <stream_id>]` with data `[employee, to, amount]` | Indexers tracking withdrawals should also handle `withdraw_to`; the holder's claimable decrements exactly as with `withdraw` |
+| `rate_schedule_set` | Added event `["v1", "rate_sched", <stream_id>]` with data `[schedule]` (`Vec<(u64, i128)>`) | Indexers may ignore this event; the active rate still advances via `rate_upd` at each scheduled timestamp |
+| `milestone_schedule_set` | Added event `["v1", "ms_sched", <stream_id>]` with data `[schedule]` (`Vec<(u64, u32)>`, fractions in basis points) | Indexers may ignore this event; claimable amounts are derived from the schedule |
+| `stream_immutable` | Added event `["v1", "immutable", <stream_id>]` with data `[immutable]` (`bool`) | Indexers should treat streams with `immutable == true` as non-cancellable and non-pausable |
 
 ### v1.1 (2026-10-04) — stream metadata and split vest streams
 
@@ -413,9 +420,56 @@ Emitted by `set_auto_topup` (`enabled = true`) and `cancel_auto_topup` (`enabled
 
 ---
 
+### at_xfr
+
+Emitted by `transfer_stream` when the stream carries an auto-topup config and
+ownership moves to a new employer (SC-75). The auto-topup config is re-keyed to
+the new employer, so subsequent auto top-ups pull from the new employer and the
+old employer is never charged again. The config's amount, threshold and
+cumulative `total_topped_up` are preserved.
+
+**Topic**: `["v1", "at_xfr", <stream_id>]`
+
+**Data**:
+- `old_employer` (Address): The employer that owned the stream before the transfer
+- `new_employer` (Address): The employer that now owns the stream and the auto-topup config
+
+**Example**:
+```json
+{
+  "topic": ["v1", "at_xfr", 1],
+  "data": ["GABCD...", "GEFGH..."]
+}
+```
+
+---
+
+### at_clr
+
+Emitted by `transfer_stream` when the stream carries an auto-topup config that
+cannot be re-keyed to the new employer and is therefore cleared (SC-75). After
+this event the stream has no auto-topup config and no further transfers are
+pulled from the old employer.
+
+**Topic**: `["v1", "at_clr", <stream_id>]`
+
+**Data**:
+- `old_employer` (Address): The employer whose auto-topup config was cleared
+
+**Example**:
+```json
+{
+  "topic": ["v1", "at_clr", 1],
+  "data": ["GABCD..."]
+}
+```
+
+---
+
 ### at_up
 
 Emitted after a `withdraw` / `withdraw_all` when an auto top-up successfully pulls funds from the employer.
+=======
 
 **Topic**: `["v1", "at_up", <stream_id>]`
 
@@ -615,6 +669,27 @@ Emitted when the contract event version is stamped on `initialize` or re-stamped
 ```json
 {
   "topic": ["v1", "evt_ver"],
+  "data": [1]
+}
+```
+
+---
+
+### contract_version
+
+Emitted by the **token contract** on `initialize` and re-emitted on `migrate`
+(#501). It carries the contract version stamped into contract state, so
+indexers can detect upgrades from events alone without reading contract state.
+
+**Topic**: `["contract_version"]` (unversioned, like all token-contract events)
+
+**Data**:
+- `version` (u32): The token contract version now stamped in contract state
+
+**Example**:
+```json
+{
+  "topic": ["contract_version"],
   "data": [1]
 }
 ```
@@ -822,6 +897,7 @@ to the affected employee. When no reason is provided, this event is not emitted
 ---
 
 ## Type Reference
+=======
 
 | Type | Description | Example |
 |------|-------------|---------|
@@ -846,6 +922,19 @@ To detect the schema version from an event topic:
 3. If it's an unknown version, either:
    - Fail gracefully and log a warning
    - Implement a migration path if you have the schema documentation for that version
+
+### Recording the Running Contract Version
+
+Token contracts emit `contract_version` (topic `["contract_version"]`, data
+`[version]`) on `initialize` and again on every `migrate`. Indexers should:
+
+1. Match on `topic[0] == "contract_version"` (token events are unversioned).
+2. Store `data[0]` as the latest known version for the emitting token contract,
+   keyed by contract id, and overwrite it on each subsequent event.
+3. Treat the highest observed version as the running version; a `migrate`
+   re-emission with a higher value signals an upgrade.
+4. For contracts that have never emitted the event (deployed before v1.3),
+   fall back to the version stamped in contract state, or `1` if absent.
 
 ### Handling Schema Changes
 
@@ -928,6 +1017,9 @@ on `topic[0] == "v1"` then `topic[1]`; unversioned events are matched on
 | `topup` | `topped_up` | versioned |
 | `at_set` | `auto_topup_set` | versioned |
 | `at_up` | `auto_topped_up` | versioned |
+| `at_xfr` | `auto_topup_transferred` | versioned (v1.3) |
+| `at_clr` | `auto_topup_cleared` | versioned (v1.3) |
+=======
 | `paused` | `contract_paused` | versioned |
 | `rate_upd` | `rate_updated` | versioned |
 | `cliff` | `cliff_reached` | versioned |
@@ -939,6 +1031,7 @@ on `topic[0] == "v1"` then `topic[1]`; unversioned events are matched on
 | `expired` | `expired` | unversioned |
 | `xfr_strm` | `xfr_strm` | unversioned |
 | `low_bal` | `low_bal` | unversioned |
+| `contract_version` | `contract_version` | unversioned (token contract, v1.3); record the latest `version` per token contract as the running version |
 | `metadata_set` | `metadata_set` | unversioned (token contract, v1.3) |
 
 Unknown topics (including unknown schema versions) are logged and skipped
@@ -950,7 +1043,8 @@ without failing ingestion.
 |---------|------|---------|
 | v1.1 | 2026-10-04 | Added `metadata_updated`, `split_vest_created` |
 | v1.2 | 2026-10-11 | Added `withdraw_to`, `rate_schedule_set`, `milestone_schedule_set`, `stream_immutable` |
-| v1.3 | 2026-10-18 | Added `exp_priv` (PROD-56), `strm_prop`, `strm_appr`, `appr_chg` (PROD-57), `rate_req`, `rate_acc`, `rate_rej` (PROD-58), `pause_rsn` (PROD-59), and token `metadata_set` event (additive) |
+| v1.3 | 2026-10-18 | Added token-contract `contract_version` event (emitted on `initialize`/`migrate`) and token `metadata_set` event (additive). No change to existing event topics or data |
+| v1.3 | 2026-10-25 | Added `exp_priv` (PROD-56), `strm_prop`, `strm_appr`, `appr_chg` (PROD-57), `rate_req`, `rate_acc`, `rate_rej` (PROD-58), `pause_rsn` (PROD-59) (additive) |
 | v1 | 2026-09-27 | Initial schema version |
 | v1.1 | 2026-10-01 | Added `contract_event_version` instance value (stamped on `initialize`/`migrate`), `evt_ver` and `mig_prog` events. No change to existing event topics or data |
 
